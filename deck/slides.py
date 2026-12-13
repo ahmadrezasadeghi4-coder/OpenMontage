@@ -604,54 +604,70 @@ FLOW = [("۱", "مشورت", "Consultation", "۶۰ روز؛ تلاش برای ح
         ("۳", "تصویب گزارش", "Adoption", "اجماع معکوس: تصویب خودکار", TEAL),
         ("۴", "استیناف", "Appeal", "بحران: بدون عضو، عملاً معلق", RED),
         ("۵", "اجرا", "Implementation", "مهلت معقول، جبران یا اقدام تلافی‌جویانه", TEAL)]
+# RTL: step 1 sits at the RIGHT edge, step 5 at the left — the chain reads
+# right-to-left like the rest of the deck. The margins are mirrored too, so
+# the chain occupies x = 34 .. 34 + 5*bw + 4*gap.
 bw, gap = 150, 17
-x_start = 926 - 5 * bw - 4 * gap
+x_right = W - 34                      # 926
+x_start = x_right - (5 * bw + 4 * gap)  # left edge of the chain (34)
 for i, (num, fa, en, note, col) in enumerate(FLOW):
-    x = x_start + i * (bw + gap)
+    x = x_right - bw - i * (bw + gap)
     s.add(rect(x, 168, bw, 132, fill=PAPER, radius_px=4,
                stroke=RED if col == RED else GREY,
                sw=1.2 if col == RED else 0.7))
     s.add(rect(x, 168, bw, 30, fill=col, radius_px=0))
     s.add(text(x + 8, 172, 20, 18, s=num, size=10, color=PAPER, weight="black",
-               align="left", lh=1.0))
+               align="right", lh=1.0))
     s.add(text(x + 8, 172, bw - 16, 18, s=en.upper(), size=6.8, color=PAPER,
                weight="bold", align="center", lh=1.0))
     s.add(text(x + 8, 204, bw - 16, 20, s=fa, size=11.4, color=INK,
                weight="extrabold", align="center", lh=1.2))
     s.add(text(x + 8, 232, bw - 14, 62, s=note, size=8.6,
                color=RED if col == RED else "#48525F", align="center", lh=1.45))
-    if i < 4:
-        s.add(poly([(x + bw + gap - 3, 234), (x + bw + 3, 219),
-                    (x + bw + 3, 249)], fill="#B9B2A6"))
+    if i < 4:                          # arrow on the LEFT of each box (flow RTL)
+        x_end = x - gap
+        s.add(poly([(x_end + 4, 234), (x_end - 3, 219), (x_end - 3, 249)],
+                   fill="#B9B2A6"))
 
-s.add(line(x_start, 308, x_start + 830, 308, color=GREY, sw=0.7))
-s.add(poly([(x_start + 660, 316), (x_start + 674, 324), (x_start + 660, 332)],
-           fill=RED))
-s.add(text(x_start + 552, 316, 100, 16, s="مرحله‌ی بحران‌زده", size=8.2, color=RED,
-           weight="bold", align="right", lh=1.0))
+# timeline under the chain: runs right (step 1) to left (step 5)
+TY = 308
+s.add(line(x_start + 12, TY, x_right, TY, color=GREY, sw=0.7))
+s.add(poly([(x_start + 12, TY), (x_start + 26, TY - 5), (x_start + 26, TY + 5)],
+           fill="#B9B2A6"))
+# the crisis marker points at step 4 (استیناف), which sits 2nd from the left
+crisis_cx = x_right - bw - 3 * (bw + gap) + bw / 2
+s.add(line(crisis_cx, 301, crisis_cx, TY, color=RED, sw=0.9))
+s.add(text(crisis_cx - 148, TY + 2, 140, 16, s="مرحله‌ی بحران‌زده", size=8.2,
+           color=RED, weight="bold", align="right", lh=1.0))
 
-# side notes
-s.add(rect(x_start, 338, 402, 128, fill=IVORY, radius_px=4, stroke=GREY, sw=0.7))
-s.add(text(x_start + 16, 346, 370, 18, s="گزینه‌های جایگزین", size=9.4, color=TEAL,
-           weight="bold", align="right", lh=1.0))
+# side notes: alternatives on the RIGHT half, "reverse consensus" on the LEFT
+CARD_Y, CARD_H, CARD_W = 338, 128, 404
+right_x = x_right - CARD_W
+left_x = x_start
+s.add(rect(right_x, CARD_Y, CARD_W, CARD_H, fill=IVORY, radius_px=4,
+           stroke=GREY, sw=0.7))
+s.add(text(right_x + 18, CARD_Y + 8, CARD_W - 36, 18, s="گزینه‌های جایگزین",
+           size=9.4, color=TEAL, weight="bold", align="right", lh=1.0))
 ALT = ["مسیر MPIA: داوری موقت میان اعضای عضو",
        "ماده‌ی ۲۵ DSU: داوری موردی با توافق طرفین",
        "توسل به هیئت‌های منطقه‌ای و توافق‌های تجاری"]
-yy = 376
+yy = CARD_Y + 38
 for a in ALT:
-    s.add(bullet_dot(x_start + 382, yy + 6, 2.4, TEAL))
-    s.add(text(x_start + 16, yy, 356, 26, s=a, size=8.4, color="#48525F",
-               align="right", lh=1.4))
+    s.add(bullet_dot(right_x + 22, yy + 7, 2.4, TEAL))
+    s.add(text(right_x + 32, yy, CARD_W - 56, 26, s=a, size=8.4,
+               color="#48525F", align="right", lh=1.4))
     yy += 32
 
-s.add(rect(x_start + 428, 338, 402, 128, fill=IVORY, radius_px=4, stroke=GREY, sw=0.7))
-s.add(text(x_start + 444, 346, 370, 18, s="چرا اجماع معکوس مهم است", size=9.4,
-           color=TEAL, weight="bold", align="right", lh=1.0))
-s.add(text(x_start + 444, 370, 370, 86,
+s.add(rect(left_x, CARD_Y, CARD_W, CARD_H, fill=IVORY, radius_px=4,
+           stroke=GREY, sw=0.7))
+s.add(text(left_x + 18, CARD_Y + 8, CARD_W - 36, 18, s="چرا اجماع معکوس مهم است",
+           size=9.4, color=TEAL, weight="bold", align="right", lh=1.0))
+s.add(text(left_x + 18, CARD_Y + 32, CARD_W - 36, 86,
            s="برخلاف گات، گزارش هیئت رسیدگی خودبه‌خود الزام‌آور می‌شود مگر همه‌ی اعضا "
              "به رد آن رأی دهند. همین قاعده، WTO را از یک باشگاه دیپلماتیک به نظامی "
              "با ضمانت اجرا تبدیل کرد.",
            size=8.4, color="#48525F", align="right", lh=1.5))
+# note that the kicker/title keep their right alignment (already RTL)
 s.add(source("منبع: DSU, Arts. 4, 6, 16, 17, 21, 22, 25; WTO dispute settlement gateway."))
 s.notes = ("ترتیب حقوقی را دقیق بگویید. مرحله‌ی ۴ را «معلق» معرفی کنید، نه فعال — این "
            "تفاوت مهمی است که اعتبار ارائه را می‌سازد.")

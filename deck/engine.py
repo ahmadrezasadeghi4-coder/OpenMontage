@@ -298,7 +298,7 @@ class Pdf:
 
 
 # ---------------------------------------------------------------- PPTX
-def render_pptx(slides, path, transition=True):
+def render_pptx(slides, path, transition=True, standalone=False):
     from pptx import Presentation
     from pptx.util import Emu, Pt
     from pptx.dml.color import RGBColor
@@ -330,7 +330,10 @@ def render_pptx(slides, path, transition=True):
         s = prs.slides.add_slide(blank)
         # name the slide: shown in the sorter tooltip and Slide Properties
         _title = sl.meta.get("title") if hasattr(sl, "meta") else None
-        _nm = ("%02d — %s" % (idx, _title)) if _title else "%02d" % idx
+        if standalone:
+            _nm = _title or ("%02d" % idx)     # single-slide export: real title
+        else:
+            _nm = ("%02d — %s" % (idx, _title)) if _title else "%02d" % idx
         s.element.set("name", _nm)
         # cSld carries the name PowerPoint shows in Slide Properties/Selection
         _csld = s.element.find(qn("p:cSld"))
