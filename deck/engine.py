@@ -440,9 +440,15 @@ def render_pptx(slides, path, transition=True):
                         rPr = run._r.get_or_add_rPr()
                         rPr.set("lang", "fa-IR")
                         rPr.set("altLang", "en-US")
-        # speaker notes
+        # speaker notes (Persian: needs RTL paragraphs, not just text)
         if sl.notes:
-            s.notes_slide.notes_text_frame.text = sl.notes
+            ntf = s.notes_slide.notes_text_frame
+            ntf.text = sl.notes
+            for np_ in ntf.paragraphs:
+                np_._p.get_or_add_pPr().set("rtl", "1")
+                for nr in np_.runs:
+                    nr.font.name = "Vazirmatn"
+                    nr._r.get_or_add_rPr().set("lang", "fa-IR")
         # morph transition
         if transition and sl.transition:
             _add_morph(s)
