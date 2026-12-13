@@ -23,6 +23,7 @@ KW = "· "
 # 01 — cover
 # ===========================================================================
 s = Slide("s01", NAVY)
+s.meta["title"] = "جلد — از گات تا سازمان تجارت جهانی"
 s.add(img(COVER, 0, 0, W, H, mode="cover", focus=(0.55, 0.5)))
 s.add(rect(0, 0, 624, H, fill=NAVY, op=0.93))
 s.add(rect(624, 0, 120, H, fill=NAVY, op=0.55))
@@ -59,6 +60,7 @@ SLIDES = [s]
 # 02 — roadmap
 # ===========================================================================
 s = Slide("s02", IVORY)
+s.meta["title"] = "نقشه‌ی روایی"
 s.add(rect(0, 0, W, H, fill=IVORY))
 s.add(topbar("ROADMAP"))
 s.add(kicker("نقشه‌ی روایی ارائه", 926, 66, w=300))
@@ -108,6 +110,7 @@ SLIDES.append(s)
 # 03 — history
 # ===========================================================================
 s = Slide("s03", IVORY)
+s.meta["title"] = "زمینه‌ی تاریخی — از برتون وودز تا شکست ITO"
 s.add(rect(0, 0, W, H, fill=IVORY))
 s.add(img(ARCH, 0, 0, 372, H, mode="cover", focus=(0.45, 0.5)))
 s.add(rect(0, 0, 372, H, fill=NAVY, op=0.12))
@@ -156,6 +159,7 @@ SLIDES.append(s)
 # 04 — GATT 1947
 # ===========================================================================
 s = Slide("s04", NADED := NAVY)
+s.meta["title"] = "گات ۱۹۴۷"
 s.add(rect(0, 0, W, H, fill=NAVY))
 s.add(rect(0, 0, W, 7, fill=GOLD))
 s.add(text(34, 26, 500, 16, s="GATT 1947", size=9.5, color=GOLD_L, weight="bold",
@@ -213,6 +217,7 @@ SLIDES.append(s)
 # 05 — structural limits
 # ===========================================================================
 s = Slide("s05", IVORY)
+s.meta["title"] = "چهار شکاف ساختاری"
 s.add(rect(0, 0, W, H, fill=IVORY))
 s.add(topbar("STRUCTURAL LIMITS"))
 s.add(kicker("چهار شکاف", 926, 66))
@@ -265,6 +270,7 @@ SLIDES.append(s)
 # 06 — eight rounds
 # ===========================================================================
 s = Slide("s06", PAPER)
+s.meta["title"] = "هشت دور مذاکره"
 s.add(rect(0, 0, W, H, fill=PAPER))
 s.add(topbar("EIGHT ROUNDS"))
 s.add(kicker("۱۹۴۷ تا ۱۹۹۴", 926, 62))
@@ -316,6 +322,7 @@ SLIDES.append(s)
 # 07 — Uruguay & single undertaking
 # ===========================================================================
 s = Slide("s07", NAVY)
+s.meta["title"] = "دور اوروگوئه و تعهد واحد"
 s.add(rect(0, 0, W, H, fill=NAVY))
 s.add(rect(0, 0, 7, H, fill=GOLD))
 s.add(text(30, 30, 500, 16, s="URUGUAY ROUND  1986–1994", size=9.5, color=GOLD_L,
@@ -380,6 +387,7 @@ SLIDES.append(s)
 # 08 — legal succession (thesis)
 # ===========================================================================
 s = Slide("s08", IVORY)
+s.meta["title"] = "تز اصلی — تأسیس مجدد همراه با تداوم"
 s.add(rect(0, 0, W, H, fill=IVORY))
 s.add(topbar("LEGAL SUCCESSION  —  CORE ARGUMENT"))
 s.add(kicker("تز اصلی", 926, 66))
@@ -433,6 +441,7 @@ SLIDES.append(s)
 # 09 — institutional architecture
 # ===========================================================================
 s = Slide("s09", PAPER)
+s.meta["title"] = "معماری نهادی"
 s.add(rect(0, 0, W, H, fill=PAPER))
 s.add(topbar("INSTITUTIONAL ARCHITECTURE"))
 s.add(kicker("ساختار رسمی بر پایه‌ی ماده‌ی IV", 926, 66))
@@ -517,6 +526,7 @@ SLIDES.append(s)
 # 10 — the legal package, compared
 # ===========================================================================
 s = Slide("s10", IVORY)
+s.meta["title"] = "چهار رکن حقوقی"
 s.add(rect(0, 0, W, H, fill=IVORY))
 s.add(topbar("THE LEGAL PACKAGE"))
 s.add(kicker("مقایسه", 926, 66))
@@ -578,6 +588,7 @@ SLIDES.append(s)
 # 11 — DSU flow
 # ===========================================================================
 s = Slide("s11", PAPER)
+s.meta["title"] = "زنجیره‌ی حل اختلاف"
 s.add(rect(0, 0, W, H, fill=PAPER))
 s.add(topbar("DISPUTE SETTLEMENT"))
 s.add(kicker("رویه‌ی حقوقی: از مشورت تا اجرا", 926, 66))
@@ -650,6 +661,7 @@ SLIDES.append(s)
 # 12 — Appellate Body crisis
 # ===========================================================================
 s = Slide("s12", IVORY)
+s.meta["title"] = "بحران رکن استیناف"
 s.add(rect(0, 0, W, H, fill=IVORY))
 s.add(img(CHAIR, 604, 0, 356, H, mode="cover", focus=(0.6, 0.5)))
 s.add(rect(604, 0, 356, H, fill=NAVY, op=0.28))
@@ -713,6 +725,7 @@ SLIDES.append(s)
 # 13 — performance, data
 # ===========================================================================
 s = Slide("s13", PAPER)
+s.meta["title"] = "عملکرد در اعداد"
 s.add(rect(0, 0, W, H, fill=PAPER))
 s.add(topbar("PERFORMANCE  —  THE NUMBERS"))
 s.add(kicker("داده‌ها با تاریخ و منبع", 926, 66))
@@ -786,6 +799,7 @@ SLIDES.append(s)
 # 14 — three theoretical lenses
 # ===========================================================================
 s = Slide("s14", IVORY)
+s.meta["title"] = "سه نگاه نظری"
 s.add(rect(0, 0, W, H, fill=IVORY))
 s.add(topbar("THEORETICAL LENSES"))
 s.add(kicker("ماتریس مقایسه", 926, 66))
@@ -851,6 +865,7 @@ SLIDES.append(s)
 # 15 — Iran case study
 # ===========================================================================
 s = Slide("s15", NAVY)
+s.meta["title"] = "مطالعه‌ی موردی ایران"
 s.add(rect(0, 0, W, H, fill=NAVY))
 s.add(rect(0, 0, W, 7, fill=GOLD))
 s.add(text(34, 24, 420, 16, s="CASE STUDY  ·  IRAN", size=9.5, color=GOLD_L,
@@ -917,6 +932,7 @@ SLIDES.append(s)
 # 16 — conclusion
 # ===========================================================================
 s = Slide("s16", NAVY)
+s.meta["title"] = "نتیجه و پرسش"
 s.add(rect(0, 0, W, H, fill=NAVY))
 s.add(img(PORT, 0, 322, W, 218, mode="cover", focus=(0.5, 0.6)))
 s.add(rect(0, 322, W, 218, fill=NAVY, op=0.82))

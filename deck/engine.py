@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import copy
+import re
 from dataclasses import dataclass, field
 
 import pymupdf as fitz
@@ -103,6 +104,7 @@ class Slide:
     els: list = field(default_factory=list)
     notes: str = ""
     transition: bool = True
+    meta: dict = field(default_factory=dict)
 
     def add(self, *els):
         for e in els:
@@ -317,10 +319,23 @@ def render_pptx(slides, path, transition=True):
     prs = Presentation()
     prs.slide_width = E(W)
     prs.slide_height = E(H)
+    # python-pptx leaves type="screen4x3" on sldSz; PowerPoint then reports the
+    # deck as 4:3 in Slide Size even though cx/cy are 16:9.
+    prs.part._element.find(qn("p:sldSz")).set("type", "screen16x9")
+    _patch_theme_fonts(prs)          # slide theme (theme1)
+    _patch_theme_fonts_all(prs)      # every other theme part (notes etc.)
     blank = prs.slide_layouts[6]
 
     for idx, sl in enumerate(slides, start=1):
         s = prs.slides.add_slide(blank)
+        # name the slide: shown in the sorter tooltip and Slide Properties
+        _title = sl.meta.get("title") if hasattr(sl, "meta") else None
+        _nm = ("%02d — %s" % (idx, _title)) if _title else "%02d" % idx
+        s.element.set("name", _nm)
+        # cSld carries the name PowerPoint shows in Slide Properties/Selection
+        _csld = s.element.find(qn("p:cSld"))
+        if _csld is not None:
+            _csld.set("name", _nm)
         bg = s.background.fill
         bg.solid()
         bg.fore_color.rgb = C(sl.bg)
@@ -412,6 +427,10 @@ def render_pptx(slides, path, transition=True):
                 tf.vertical_anchor = {"top": MSO_ANCHOR.TOP,
                                       "middle": MSO_ANCHOR.MIDDLE,
                                       "bottom": MSO_ANCHOR.BOTTOM}[el["anchor"]]
+                # RTL column so PowerPoint/Word wrap Persian from the right edge
+                _bodyPr = tf._txBody.find(qn("a:bodyPr"))
+                if _bodyPr is not None:
+                    _bodyPr.set("rtlCol", "1" if el["align"] != "left" else "0")
                 first = True
                 for runs in blocks:
                     p = tf.paragraphs[0] if first else tf.add_paragraph()
@@ -440,6 +459,11 @@ def render_pptx(slides, path, transition=True):
                         rPr = run._r.get_or_add_rPr()
                         rPr.set("lang", "fa-IR")
                         rPr.set("altLang", "en-US")
+                        rPr.set("dirty", "0")
+                        # complex-script face: without this PowerPoint renders
+                        # Persian with the theme's Arab font (Times New Roman)
+                        cs = etree.SubElement(rPr, qn("a:cs"))
+                        cs.set("typeface", "Vazirmatn")
         # speaker notes (Persian: needs RTL paragraphs, not just text)
         if sl.notes:
             ntf = s.notes_slide.notes_text_frame
@@ -448,12 +472,232 @@ def render_pptx(slides, path, transition=True):
                 np_._p.get_or_add_pPr().set("rtl", "1")
                 for nr in np_.runs:
                     nr.font.name = "Vazirmatn"
-                    nr._r.get_or_add_rPr().set("lang", "fa-IR")
+                    _rPr = nr._r.get_or_add_rPr()
+                    _rPr.set("lang", "fa-IR")
+                    if _rPr.find(qn("a:cs")) is None:
+                        _cs = etree.SubElement(_rPr, qn("a:cs"))
+                        _cs.set("typeface", "Vazirmatn")
         # morph transition
         if transition and sl.transition:
             _add_morph(s)
     prs.save(path)
+    _embed_fonts(path)
 
+
+
+def _patch_theme_fonts(prs):
+    """Make Vazirmatn the Latin *and* complex-script face of the theme.
+
+    PowerPoint picks the <a:cs> typeface for Arabic-script runs; the default
+    theme maps Arab -> Times New Roman, which is why unpatched decks show
+    Persian in a serif fallback while the Latin labels look right.
+    """
+    from pptx.oxml.ns import qn
+    from lxml import etree
+    theme_part = None
+    for rel in prs.slide_masters[0].part.rels.values():
+        if "theme" in rel.reltype:
+            theme_part = rel.target_part
+            break
+    if theme_part is None:
+        return
+    root = etree.fromstring(theme_part.blob)
+    scheme = root.find(".//" + qn("a:fontScheme"))
+    if scheme is None:
+        return
+    for tag in ("a:majorFont", "a:minorFont"):
+        f = scheme.find(qn(tag))
+        if f is None:
+            continue
+        for tag2 in ("a:latin", "a:cs", "a:ea"):
+            node = f.find(qn(tag2))
+            if node is not None:
+                node.set("typeface", "Vazirmatn")
+        for node in f.findall(qn("a:font")):
+            if node.get("script") in ("Arab", "Hebr"):
+                node.set("typeface", "Vazirmatn")
+    theme_part._blob = etree.tostring(root, xml_declaration=True,
+                                      encoding="UTF-8", standalone=True)
+
+
+def _patch_theme_fonts_all(prs):
+    """Same font patch for every other theme part (notes master, handout)."""
+    from pptx.oxml.ns import qn
+    from lxml import etree
+    seen = set()
+    for part in prs.part.package.iter_parts():
+        if id(part) in seen:
+            continue
+        seen.add(id(part))
+        if "theme" not in str(getattr(part, "partname", "")):
+            continue
+        root = etree.fromstring(part.blob)
+        scheme = root.find(".//" + qn("a:fontScheme"))
+        if scheme is None:
+            continue
+        for tag in ("a:majorFont", "a:minorFont"):
+            f = scheme.find(qn(tag))
+            if f is None:
+                continue
+            for tag2 in ("a:latin", "a:cs", "a:ea"):
+                node = f.find(qn(tag2))
+                if node is not None:
+                    node.set("typeface", "Vazirmatn")
+            for node in f.findall(qn("a:font")):
+                if node.get("script") in ("Arab", "Hebr"):
+                    node.set("typeface", "Vazirmatn")
+        part._blob = etree.tostring(root, xml_declaration=True,
+                                    encoding="UTF-8", standalone=True)
+
+
+def _eot_wrap(ttf_bytes):
+    """Wrap a TTF in an uncompressed Embedded OpenType (EOT) header.
+
+    PowerPoint ignores a raw TTF in ppt/fonts/*.fntdata without a warning; the
+    format it reads is EOT version 0x00020001 with Flags = 0 (no MTX
+    compression, no XOR). Column layout per the W3C EOT submission.
+    """
+    from fontTools.ttLib import TTFont
+    import io
+    import struct
+
+    f = TTFont(io.BytesIO(ttf_bytes))
+    os2, head, name = f["OS/2"], f["head"], f["name"]
+    panose = getattr(os2, "panose", None)
+    panose_bytes = bytes(panose.__dict__.values()) if panose is not None else b"\0" * 10
+    panose_bytes = (panose_bytes + b"\0" * 10)[:10]
+    italic = 1 if head.macStyle & 0x02 else 0
+
+    def u16(v):
+        return struct.pack("<H", int(v) & 0xFFFF)
+
+    def u32(v):
+        return struct.pack("<I", int(v) & 0xFFFFFFFF)
+
+    def utf16z(txt):
+        if not txt:
+            return u16(0)
+        data = txt.encode("utf-16-le")
+        return u16(len(txt)) + data + u16(0)
+
+    body = b""
+    body += u32(len(ttf_bytes))                  # FontDataSize
+    body += u32(0x00020001)                      # Version 2.1
+    body += u32(0)                               # Flags: uncompressed, no XOR
+    body += panose_bytes                         # Panose (10)
+    body += bytes([1])                           # Charset: DEFAULT_CHARSET
+    body += bytes([italic])                      # Italic
+    body += u32(os2.usWeightClass)               # Weight
+    body += u16(os2.fsType)                      # fsType
+    body += u16(0x504C)                          # MagicNumber
+    body += u32(os2.ulUnicodeRange1)
+    body += u32(os2.ulUnicodeRange2)
+    body += u32(os2.ulUnicodeRange3)
+    body += u32(os2.ulUnicodeRange4)
+    body += u32(os2.ulCodePageRange1)
+    body += u32(os2.ulCodePageRange2)
+    body += u32(head.checkSumAdjustment)
+    body += u32(0) + u32(0) + u32(0) + u32(0)     # Reserved1..4
+    body += u16(0)                               # Padding1
+    body += utf16z(name.getDebugName(1))         # FamilyName
+    body += u16(0)                               # Padding2
+    body += utf16z(name.getDebugName(2) or "")   # StyleName
+    body += u16(0)                               # Padding3
+    body += utf16z(name.getDebugName(5) or "")   # VersionName
+    body += u16(0)                               # Padding4
+    body += utf16z(name.getDebugName(4) or "")   # FullName
+    body += u16(0)                               # Padding5
+    body += u16(0)                               # RootStringSize
+    body += ttf_bytes
+    return struct.pack("<I", len(body) + 4) + body
+
+
+def _embed_fonts(path, families=None):
+    """Embed the Vazirmatn faces in the PPTX so PowerPoint renders Persian
+    even on machines where the font is not installed.
+
+    One <p:embeddedFont> per typeface, with regular/bold as children (the
+    format allows exactly that shape; two blocks for one typeface make
+    PowerPoint "repair" the file).
+    """
+    import zipfile
+    import tempfile
+    import shutil
+
+    if families is None:
+        families = [("Vazirmatn",
+                     [("regular", "Vazirmatn-Regular.ttf"),
+                      ("bold", "Vazirmatn-Bold.ttf")])]
+    fdir = os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "assets", "fonts")
+
+    zin = zipfile.ZipFile(path, "r")
+    names = zin.namelist()
+    cache = {n: zin.read(n) for n in names}
+    zin.close()
+
+    extra, rels, entries, n_font = {}, [], [], 0
+    for fam, styles in families:
+        parts = []
+        for kind, fn in styles:
+            src = os.path.join(fdir, fn)
+            if not os.path.exists(src):
+                continue
+            n_font += 1
+            part = "ppt/fonts/font%d.fntdata" % n_font
+            rid = "rIdFont%d" % n_font
+            extra[part] = _eot_wrap(open(src, "rb").read())
+            rels.append(
+                '<Relationship Id="%s" Type="http://schemas.openxmlformats.org'
+                '/officeDocument/2006/relationships/font" Target="%s"/>'
+                % (rid, part.replace("ppt/", "")))
+            parts.append('<p:%s r:id="%s"/>' % (kind, rid))
+        if parts:
+            entries.append(
+                '<p:embeddedFont><p:font typeface="%s" pitchFamily="34" '
+                'charset="178"/>%s</p:embeddedFont>' % (fam, "".join(parts)))
+    if not entries:
+        return False
+
+    pres = cache["ppt/presentation.xml"].decode("utf-8")
+    block = "<p:embeddedFontLst>%s</p:embeddedFontLst>" % "".join(entries)
+    # CT_Presentation order: sldMasterIdLst, notesMasterIdLst, handoutMasterIdLst,
+    # sldIdLst, sldSz, notesSz, smartTags, embeddedFontLst, custShowLst, ...
+    # (embeddedFontLst goes AFTER notesSz, not before sldSz)
+    if "<p:embeddedFontLst>" in pres:
+        pres = re.sub(r"<p:embeddedFontLst>.*?</p:embeddedFontLst>", block,
+                      pres, flags=re.S)
+    else:
+        i = pres.index("<p:notesSz")
+        j = pres.index(">", pres.index("/>", i) - 1) if "/>" in pres[i:pres.index(">", i)] else pres.index(">", i)
+        j = pres.index("<p:notesSz")
+        j = pres.index("/>", j) + 2
+        pres = pres[:j] + block + pres[j:]
+    pres = re.sub(r'saveSubsetFonts="[01]"', 'saveSubsetFonts="0"', pres)
+    if "embedTrueTypeFonts=" not in pres:
+        pres = pres.replace("<p:presentation ",
+                            '<p:presentation embedTrueTypeFonts="1" ', 1)
+    cache["ppt/presentation.xml"] = pres.encode("utf-8")
+
+    prels = cache["ppt/_rels/presentation.xml.rels"].decode("utf-8")
+    cache["ppt/_rels/presentation.xml.rels"] = prels.replace(
+        "</Relationships>", "".join(rels) + "</Relationships>").encode("utf-8")
+
+    ct = cache["[Content_Types].xml"].decode("utf-8")
+    if 'Extension="fntdata"' not in ct:
+        ct = ct.replace(
+            "</Types>", '<Default Extension="fntdata" ContentType='
+                        '"application/x-fontdata"/></Types>')
+    cache["[Content_Types].xml"] = ct.encode("utf-8")
+
+    tmp = path + ".tmp"
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+        for n in names:
+            zout.writestr(n, cache[n])
+        for n, data in extra.items():
+            zout.writestr(n, data)
+    shutil.move(tmp, path)
+    return True
 
 
 def _strip_style(shp):
