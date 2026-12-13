@@ -7,7 +7,7 @@
 
 | فایل | توضیح |
 |---|---|
-| `deliverables/From GATT to WTO - Editorial Deck.pptx` | نسخه‌ی قابل ویرایش (PowerPoint / Google Slides / Keynote) |
+| `deliverables/From GATT to WTO - Editorial Deck.pptx` | نسخه‌ی قابل ویرایش (PowerPoint / Google Slides / Keynote) — **همین فایل، نسخه‌ی پاورپوینت فایل ارائه است**؛ همه‌ی متن‌ها زنده و ویرایش‌پذیرند، یادداشت گوینده برای هر ۱۶ اسلاید فارسی و راست‌به‌چپ است |
 | `deliverables/From GATT to WTO - Editorial Deck.pdf` | نسخه‌ی آماده‌ی ارائه و چاپ (هم‌تراز با PPTX) |
 | `deliverables/از گات تا سازمان تجارت جهانی — نوشتار ارائه.pdf` | **نوشتار کامل ارائه** (۲۵ صفحه، A4): مقدمه، متن گفتار هر ۱۶ اسلاید، ده پرسش محتمل، جمع‌بندی شفاهی و منابع |
 | `assets/fonts/` | خانواده‌ی فونت وزیرمتن (۶ وزن) + پروانه‌ی OFL |
